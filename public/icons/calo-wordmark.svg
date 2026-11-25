@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 244 64">
+  <rect width="64" height="64" rx="17" fill="#356B4F"/>
+  <path d="M33 11c2 9 0 13-5 18-3 3-5 7-5 11 0 7 5 12 12 12 9 0 15-7 15-15 0-8-5-13-9-16 1 5-1 8-4 10 1-8-1-15-4-20Z" fill="#fff"/>
+  <path d="M14 27c9 1 16 6 18 16-9 1-16-3-18-16Z" fill="#E5EEE4"/>
+  <path d="M23 37c4 2 8 6 10 11" fill="none" stroke="#356B4F" stroke-width="2" stroke-linecap="round"/>
+  <text x="78" y="40" fill="#193C30" font-family="Be Vietnam Pro, system-ui, sans-serif" font-size="20" font-weight="700">Calo Mỗi Ngày</text>
+</svg>
