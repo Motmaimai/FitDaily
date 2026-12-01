@@ -3,11 +3,15 @@ import {
     Activity,
     Check,
     ChevronDown,
+    Flame,
+    PencilLine,
     ShieldCheck,
     Utensils,
 } from "lucide-react";
 import { useState } from "react";
+import EnergySummary, { type EnergyStatus } from "../components/EnergySummary";
 import AccountActions from "../components/AccountActions";
+import FilterDropdown from "../components/FilterDropdown";
 
 const activityLabels = {
     sedentary: "Ít vận động",
@@ -49,6 +53,9 @@ type Summary = {
     bmi: number | null;
     goal: "lose" | "maintain" | "gain";
     energy: number | null;
+    bmr: number | null;
+    tdee: number | null;
+    energy_status: EnergyStatus;
 };
 const format = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const goals = { lose: "Giảm cân", maintain: "Duy trì", gain: "Tăng cân" };
@@ -107,7 +114,7 @@ export default function HealthProfile({
     }
 
     return (
-        <main className="profile-page public-layout py-6 sm:py-9">
+        <main className="w-full min-w-0 px-4 py-6 sm:px-6 lg:px-0">
             <Head title="Hồ sơ sức khỏe" />
             <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -119,83 +126,108 @@ export default function HealthProfile({
                     </p>
                 </div>
                 <Link
-                    className="action-secondary"
+                    className={edit ? "action-secondary" : "action"}
                     href={edit ? "/ho-so-suc-khoe" : "/ho-so-suc-khoe?edit=1"}
                 >
+                    {!edit && <PencilLine size={17} aria-hidden="true" />}
                     {edit ? "Về tổng quan" : "Chỉnh sửa hồ sơ"}
                 </Link>
             </header>
-            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_17rem]">
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_clamp(17rem,21vw,21rem)]">
                 {!edit ? (
                     <div className="space-y-4">
-                        <section className="panel">
-                            <div className="flex items-center gap-3">
-                                <span
-                                    className="grid size-12 shrink-0 place-items-center rounded-full bg-mint font-bold text-primary-dark"
-                                    aria-hidden="true"
-                                >
-                                    {account?.name
-                                        ?.trim()
-                                        .slice(0, 1)
-                                        .toUpperCase()}
-                                </span>
-                                <div className="min-w-0">
-                                    <h2 className="panel-title break-words">
-                                        {account?.name}
-                                    </h2>
-                                    <p className="text-sm text-muted">
-                                        {account?.plan}
-                                    </p>
-                                </div>
-                            </div>
-                            <dl className="mt-5 grid grid-cols-2 gap-x-3 gap-y-4 border-t border-line pt-4 sm:grid-cols-3">
-                                {[
-                                    [
-                                        "Cân nặng",
-                                        profile.weight == null
-                                            ? "—"
-                                            : format.format(
-                                                  Number(profile.weight),
-                                              ) + " kg",
-                                    ],
-                                    [
-                                        "Chiều cao",
-                                        profile.height == null
-                                            ? "—"
-                                            : format.format(
-                                                  Number(profile.height),
-                                              ) + " cm",
-                                    ],
-                                    ["Tuổi", summary.age],
-                                    [
-                                        "BMI tham khảo",
-                                        summary.bmi == null
-                                            ? "—"
-                                            : format.format(summary.bmi),
-                                    ],
-                                    ["Mục tiêu", goals[summary.goal]],
-                                    [
-                                        "Năng lượng tham khảo",
-                                        summary.energy == null
-                                            ? "—"
-                                            : format.format(summary.energy) +
-                                              " kcal/ngày",
-                                    ],
-                                ].map(([label, value]) => (
-                                    <div key={label}>
-                                        <dt className="text-xs text-muted">
-                                            {label}
-                                        </dt>
-                                        <dd className="mt-1 font-semibold">
-                                            {value}
-                                        </dd>
+                        <div className="grid gap-4 2xl:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)]">
+                            <section className="panel min-w-0">
+                                <div className="flex items-center gap-3">
+                                    <span
+                                        className="grid size-12 shrink-0 place-items-center rounded-full bg-mint font-bold text-primary-dark"
+                                        aria-hidden="true"
+                                    >
+                                        {account?.name
+                                            ?.trim()
+                                            .slice(0, 1)
+                                            .toUpperCase()}
+                                    </span>
+                                    <div className="min-w-0">
+                                        <h2 className="panel-title break-words">
+                                            {account?.name}
+                                        </h2>
+                                        <p className="text-sm text-muted">
+                                            {account?.plan}
+                                        </p>
                                     </div>
-                                ))}
-                            </dl>
-                        </section>
+                                </div>
+                                <dl className="mt-5 grid grid-cols-2 gap-2 border-t border-line pt-4 sm:grid-cols-3">
+                                    {[
+                                        [
+                                            "Cân nặng",
+                                            profile.weight == null
+                                                ? "—"
+                                                : format.format(
+                                                      Number(profile.weight),
+                                                  ) + " kg",
+                                        ],
+                                        [
+                                            "Chiều cao",
+                                            profile.height == null
+                                                ? "—"
+                                                : format.format(
+                                                      Number(profile.height),
+                                                  ) + " cm",
+                                        ],
+                                        ["Tuổi", summary.age],
+                                        [
+                                            "BMI tham khảo",
+                                            summary.bmi == null
+                                                ? "—"
+                                                : format.format(summary.bmi),
+                                        ],
+                                        ["Mục tiêu", goals[summary.goal]],
+                                    ].map(([label, value]) => (
+                                        <div
+                                            key={label}
+                                            className="min-w-0 rounded-xl border border-line bg-canvas p-3"
+                                        >
+                                            <dt className="text-xs text-muted">
+                                                {label}
+                                            </dt>
+                                            <dd className="mt-1 font-semibold tabular-nums">
+                                                {value}
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </section>
+                            <section
+                                className="panel min-w-0 border-primary/25 bg-mint/55"
+                                aria-label="Nhu cầu năng lượng"
+                            >
+                                <h2 className="panel-title flex items-center gap-2">
+                                    <Flame
+                                        size={20}
+                                        className="text-primary-dark"
+                                        aria-hidden="true"
+                                    />
+                                    Nhu cầu năng lượng
+                                </h2>
+                                <EnergySummary
+                                    bmr={summary.bmr}
+                                    tdee={summary.tdee}
+                                    energy={summary.energy}
+                                    status={summary.energy_status}
+                                />
+                            </section>
+                        </div>
                         <section className="panel">
-                            <h2 className="panel-title">Vận động và ăn uống</h2>
-                            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                            <h2 className="panel-title flex items-center gap-2">
+                                <Utensils
+                                    size={19}
+                                    className="text-primary-dark"
+                                    aria-hidden="true"
+                                />{" "}
+                                Vận động và ăn uống
+                            </h2>
+                            <dl className="mt-4 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                                 {[
                                     [
                                         "Mức vận động",
@@ -216,8 +248,29 @@ export default function HealthProfile({
                                         profile.liked_foods,
                                     ],
                                     ["Món không thích", profile.disliked_foods],
+                                    [
+                                        "Ngân sách mỗi ngày",
+                                        profile.daily_budget == null ||
+                                        profile.daily_budget === ""
+                                            ? null
+                                            : format.format(
+                                                  Number(profile.daily_budget),
+                                              ) + " ₫",
+                                    ],
+                                    [
+                                        "Thời gian nấu",
+                                        profile.prep_minutes == null ||
+                                        profile.prep_minutes === ""
+                                            ? null
+                                            : format.format(
+                                                  Number(profile.prep_minutes),
+                                              ) + " phút",
+                                    ],
                                 ].map(([label, value]) => (
-                                    <div key={label}>
+                                    <div
+                                        key={label}
+                                        className="min-w-0 rounded-xl border border-line bg-canvas p-3"
+                                    >
                                         <dt className="text-xs text-muted">
                                             {label}
                                         </dt>
@@ -291,7 +344,7 @@ export default function HealthProfile({
                                 />{" "}
                                 Thể trạng
                             </h2>
-                            <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
                                 {field("weight", "Cân nặng (kg)", {
                                     min: 25,
                                     max: 400,
@@ -304,50 +357,32 @@ export default function HealthProfile({
                                 })}
                                 {profile.age !== null &&
                                     field("age", "Tuổi", { min: 1, max: 120 })}
-                                <label className="block text-sm font-semibold">
-                                    Giới tính dùng trong công thức BMR
-                                    <select
-                                        className="field"
-                                        required
-                                        value={form.data.sex ?? ""}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                "sex",
-                                                event.target.value,
-                                            )
-                                        }
-                                    >
-                                        <option value="">Chọn</option>
-                                        <option value="male">Nam</option>
-                                        <option value="female">Nữ</option>
-                                    </select>
-                                </label>
-                                <label className="block text-sm font-semibold">
-                                    Mức vận động
-                                    <select
-                                        className="field"
-                                        value={
-                                            form.data.activity ?? "sedentary"
-                                        }
-                                        onChange={(event) =>
-                                            form.setData(
-                                                "activity",
-                                                event.target.value,
-                                            )
-                                        }
-                                    >
-                                        {Object.entries(activityLabels).map(
-                                            ([value, label]) => (
-                                                <option
-                                                    key={value}
-                                                    value={value}
-                                                >
-                                                    {label}
-                                                </option>
-                                            ),
-                                        )}
-                                    </select>
-                                </label>
+                                <FilterDropdown
+                                    label="Giới tính dùng trong công thức BMR"
+                                    value={String(form.data.sex ?? "")}
+                                    onChange={(value) =>
+                                        form.setData("sex", value)
+                                    }
+                                    options={[
+                                        { value: "", label: "Chọn" },
+                                        { value: "male", label: "Nam" },
+                                        { value: "female", label: "Nữ" },
+                                    ]}
+                                    fullWidth
+                                />
+                                <FilterDropdown
+                                    label="Mức vận động"
+                                    value={String(
+                                        form.data.activity ?? "sedentary",
+                                    )}
+                                    onChange={(value) =>
+                                        form.setData("activity", value)
+                                    }
+                                    options={Object.entries(activityLabels).map(
+                                        ([value, label]) => ({ value, label }),
+                                    )}
+                                    fullWidth
+                                />
                             </div>
                             <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-mint p-4 text-sm">
                                 <input
@@ -390,26 +425,24 @@ export default function HealthProfile({
                                 Ăn uống
                             </h2>
                             <div className="grid gap-4 sm:grid-cols-2">
-                                <label className="block text-sm font-semibold">
-                                    Chế độ ăn
-                                    <select
-                                        className="field"
-                                        value={form.data.diet ?? "omnivore"}
-                                        onChange={(event) =>
-                                            form.setData(
-                                                "diet",
-                                                event.target.value,
-                                            )
-                                        }
-                                    >
-                                        <option value="omnivore">
-                                            Ăn đa dạng
-                                        </option>
-                                        <option value="vegetarian">
-                                            Ăn chay
-                                        </option>
-                                    </select>
-                                </label>
+                                <FilterDropdown
+                                    label="Chế độ ăn"
+                                    value={String(form.data.diet ?? "omnivore")}
+                                    onChange={(value) =>
+                                        form.setData("diet", value)
+                                    }
+                                    options={[
+                                        {
+                                            value: "omnivore",
+                                            label: "Ăn đa dạng",
+                                        },
+                                        {
+                                            value: "vegetarian",
+                                            label: "Ăn chay",
+                                        },
+                                    ]}
+                                    fullWidth
+                                />
                                 {field(
                                     "allergies",
                                     "Dị ứng",

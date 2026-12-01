@@ -1,7 +1,8 @@
 import { Link, router } from "@inertiajs/react";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import FoodPhoto from "./FoodPhoto";
+import MealMonthPicker from "./MealMonthPicker";
 
 const labels = { breakfast: "Bữa sáng", lunch: "Bữa trưa", dinner: "Bữa tối" };
 const meals = Object.keys(labels) as (keyof typeof labels)[];
@@ -39,6 +40,15 @@ const dateLabel = new Intl.DateTimeFormat("vi-VN", {
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 const kcal = (energy: number | null) =>
     energy === null ? "Chưa có calo" : number.format(energy) + " kcal";
+
+function calorieTotal(values: (number | null)[]) {
+    const known = values.filter((value) => value !== null);
+    if (known.length === 0) return null;
+    return (
+        (known.length < values.length ? "≥ " : "") +
+        kcal(known.reduce((sum, value) => sum + value, 0))
+    );
+}
 const dayMs = 86400000;
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -48,12 +58,18 @@ export default function MealCalendar({
     today,
     month,
     variant,
+    onRefresh,
+    refreshing = false,
+    refreshDisabled = false,
 }: {
     days: MenuDay[];
     records: MealRecords;
     today: string;
     month: string;
     variant: number;
+    onRefresh?: () => void;
+    refreshing?: boolean;
+    refreshDisabled?: boolean;
 }) {
     const [selected, setSelected] = useState(today);
     const [busy, setBusy] = useState<Meal | "month" | null>(null);
@@ -133,7 +149,7 @@ export default function MealCalendar({
     return (
         <div className="panel !p-3 sm:!p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-1">
+                <div className="flex max-w-full items-center gap-0.5 rounded-xl border border-line bg-canvas p-0.5">
                     <button
                         type="button"
                         className="icon-button"
@@ -143,9 +159,15 @@ export default function MealCalendar({
                     >
                         <ChevronLeft size={21} aria-hidden="true" />
                     </button>
-                    <h3 className="font-semibold capitalize" aria-live="polite">
+                    <h3 className="sr-only" aria-live="polite">
                         {monthLabel.format(first)}
                     </h3>
+                    <MealMonthPicker
+                        month={month}
+                        max={lastVisibleMonth}
+                        disabled={busy !== null || refreshing}
+                        onChange={goMonth}
+                    />
                     <button
                         type="button"
                         className="icon-button"
@@ -157,16 +179,6 @@ export default function MealCalendar({
                     </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    <input
-                        className="field !mt-0 !w-auto"
-                        type="month"
-                        min="1000-01"
-                        max={lastVisibleMonth}
-                        value={month}
-                        aria-label="Chọn tháng và năm"
-                        disabled={busy !== null}
-                        onChange={(event) => goMonth(event.target.value)}
-                    />
                     <button
                         type="button"
                         className="action-secondary"
@@ -219,6 +231,19 @@ export default function MealCalendar({
                             !records[day]?.[meal] &&
                             weekly[day]?.[meal]?.length,
                     );
+                    const savedTotal = calorieTotal(
+                        Object.values(records[day] ?? {}).map(
+                            (item) => item.energy,
+                        ),
+                    );
+                    const plannedTotal = calorieTotal(
+                        meals.flatMap((meal) => {
+                            const planned = weekly[day]?.[meal]?.[0];
+                            return !records[day]?.[meal] && planned
+                                ? [planned.nutrition.energy]
+                                : [];
+                        }),
+                    );
                     return (
                         <button
                             type="button"
@@ -226,12 +251,12 @@ export default function MealCalendar({
                             disabled={!currentMonth || busy !== null}
                             aria-current={day === today ? "date" : undefined}
                             aria-pressed={day === date}
-                            aria-label={`${dateLabel.format(new Date(day))}${chosen ? ", " + chosen + " bữa đã xác nhận" : ""}${proposed ? ", có món gợi ý" : ""}`}
+                            aria-label={`${dateLabel.format(new Date(day))}${chosen ? ", " + chosen + " bữa đã xác nhận" : ""}${proposed ? ", có món gợi ý" : ""}${savedTotal ? ", đã ăn " + savedTotal : ""}${plannedTotal ? ", gợi ý còn lại " + plannedTotal : ""}`}
                             onClick={() => {
                                 setSelected(day);
                                 setMessage("");
                             }}
-                            className={`relative min-w-0 min-h-11 px-0.5 py-1.5 text-center focus-visible:z-10 focus-visible:outline-offset-[-3px] sm:min-h-22 lg:min-h-28 lg:px-2 lg:text-left ${day === date ? "bg-mint ring-1 ring-inset ring-primary" : currentMonth ? "bg-surface hover:bg-mint/50" : "bg-canvas text-muted opacity-60"}`}
+                            className={`relative flex min-h-11 min-w-0 flex-col px-0.5 py-1.5 text-center focus-visible:z-10 focus-visible:outline-offset-[-3px] sm:min-h-16 lg:min-h-17 lg:px-2 lg:text-left ${day === date ? "bg-mint ring-1 ring-inset ring-primary" : currentMonth ? "bg-surface hover:bg-mint/50" : "bg-canvas text-muted opacity-60"}`}
                         >
                             <span
                                 className={`mx-auto grid size-6 place-items-center rounded-full text-xs font-semibold lg:mx-0 ${day === today ? "bg-primary-dark text-white" : ""}`}
@@ -273,13 +298,52 @@ export default function MealCalendar({
                                             ) : (
                                                 <span className="size-1.5 shrink-0 rounded-full bg-accent" />
                                             )}
-                                            <span className="truncate">
+                                            <span className="min-w-0 flex-1 truncate">
                                                 {saved?.name ?? planned?.name}
+                                            </span>
+                                            <span className="shrink-0 whitespace-nowrap tabular-nums">
+                                                {kcal(
+                                                    saved
+                                                        ? saved.energy
+                                                        : (planned?.nutrition
+                                                              .energy ?? null),
+                                                )}
                                             </span>
                                         </span>
                                     );
                                 })}
                             </span>
+                            {(savedTotal || plannedTotal) && (
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-1 grid gap-0.5 border-t border-line pt-1 text-[10px] font-semibold tabular-nums lg:text-xs"
+                                >
+                                    {savedTotal && (
+                                        <span className="text-primary-dark">
+                                            <span className="lg:hidden">
+                                                ✓{" "}
+                                            </span>
+                                            <span className="hidden lg:inline">
+                                                Đã ăn ·{" "}
+                                            </span>
+                                            {savedTotal}
+                                        </span>
+                                    )}
+                                    {plannedTotal && (
+                                        <span className="text-muted">
+                                            <span className="lg:hidden">
+                                                •{" "}
+                                            </span>
+                                            <span className="hidden lg:inline">
+                                                {savedTotal
+                                                    ? "Gợi ý còn lại · "
+                                                    : "Gợi ý · "}
+                                            </span>
+                                            {plannedTotal}
+                                        </span>
+                                    )}
+                                </span>
+                            )}
                         </button>
                     );
                 })}
@@ -288,7 +352,32 @@ export default function MealCalendar({
                 className="mt-4 rounded-xl border border-line bg-canvas p-3 sm:p-4"
                 aria-label={`Chi tiết ${headerDate}`}
             >
-                <h3 className="font-semibold capitalize">{headerDate}</h3>
+                <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-semibold capitalize">{headerDate}</h3>
+                    {groups && onRefresh && (
+                        <button
+                            type="button"
+                            onClick={onRefresh}
+                            disabled={
+                                busy !== null || refreshing || refreshDisabled
+                            }
+                            aria-label="Gợi ý món khác cho thực đơn"
+                            aria-busy={refreshing}
+                            title="Gợi ý món khác"
+                            className="icon-button shrink-0 disabled:opacity-60"
+                        >
+                            <RefreshCw
+                                size={18}
+                                aria-hidden="true"
+                                className={
+                                    refreshing
+                                        ? "motion-safe:animate-spin"
+                                        : undefined
+                                }
+                            />
+                        </button>
+                    )}
+                </div>
                 <div className="mt-3 grid gap-3 lg:grid-cols-3">
                     {meals.map((meal) => {
                         const foods = groups?.[meal] ?? [];

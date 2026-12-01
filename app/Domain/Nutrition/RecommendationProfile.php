@@ -19,10 +19,18 @@ final readonly class RecommendationProfile
         $weight = (float) $profile->metrics['weight'];
         $goal = $profile->metrics['nutrition_goal'] ?? 'maintain';
         $reference = $this->journeys->propose($profile, $goal, null, null, requireTarget: false);
+        $energyStatus = match (true) {
+            $profile->assessmentAge() < 18 => 'underage',
+            (bool) ($profile->metrics['needs_guidance'] ?? false) => 'guidance',
+            $reference['assessment']['bmr'] === null => 'unsupported',
+            $reference['energy'] === null => 'goal_limited',
+            default => 'ready',
+        };
 
         return [
             ...$reference,
             'goal' => $goal,
+            'energy_status' => $energyStatus,
             'weight' => $weight,
             'height' => (float) $profile->metrics['height'],
             'preferences' => [...$reference['preferences'], 'favorite_ids' => $user->favoriteFoods()->pluck('foods.id')->all()],

@@ -9,14 +9,17 @@ use App\Http\Controllers\EnergyController;
 use App\Http\Controllers\FoodAffiliateController;
 use App\Http\Controllers\FoodCatalogController;
 use App\Http\Controllers\HealthProfileController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MealConfirmationController;
+use App\Http\Controllers\MealScanController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\SubscriptionController;
 use App\Models\Food;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Home', ['authenticated' => auth()->check()]));
+Route::get('/', HomeController::class)->middleware('cache.headers:private;no_store');
+Route::post('/webhooks/sepay', [PaymentController::class, 'webhook'])->middleware('throttle:120,1');
 
 Route::get('/cong-cu-nang-luong', [EnergyController::class, 'show'])->middleware('cache.headers:private;no_store');
 Route::post('/cong-cu-nang-luong', [EnergyController::class, 'calculate'])->middleware('throttle:30,1');
@@ -57,6 +60,18 @@ Route::middleware(['auth', 'cache.headers:private;no_store'])->group(function ()
     Route::get('/yeu-thich', [FoodCatalogController::class, 'favorites']);
     Route::put('/yeu-thich/{food}', [FoodCatalogController::class, 'favorite'])->whereNumber('food');
     Route::get('/goi-dich-vu', [SubscriptionController::class, 'show']);
+    Route::prefix('phan-tich-bua-an')->group(function (): void {
+        Route::get('/', [MealScanController::class, 'index']);
+        Route::post('/', [MealScanController::class, 'store'])->middleware(['verified', 'throttle:6,1']);
+        Route::get('/lich-su', [MealScanController::class, 'history']);
+        Route::get('/bao-cao', [MealScanController::class, 'report']);
+        Route::get('/{scan}', [MealScanController::class, 'show'])->whereNumber('scan')->middleware('throttle:90,1');
+        Route::get('/{scan}/anh', [MealScanController::class, 'image'])->whereNumber('scan')->middleware('throttle:30,1');
+        Route::post('/{scan}/phan-hoi', [MealScanController::class, 'feedback'])->whereNumber('scan')->middleware('throttle:10,1');
+        Route::delete('/{scan}', [MealScanController::class, 'destroy'])->whereNumber('scan')->middleware('throttle:20,1');
+    });
+    Route::post('/thanh-toan', [PaymentController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('/thanh-toan/{reference}', [PaymentController::class, 'show'])->middleware('throttle:60,1');
     Route::get('/bao-cao/nhat-ky.csv', [SubscriptionController::class, 'export'])->middleware('throttle:10,1');
     Route::get('/tro-ly', [CoachController::class, 'index'])->name('coach');
     Route::post('/tro-ly', [CoachController::class, 'ask'])->middleware('throttle:10,1');

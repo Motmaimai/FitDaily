@@ -62,7 +62,15 @@ test("shows standard recipe portions when the demo profile needs guidance", asyn
             page.getByRole("region", { name: meal }).getByRole("link"),
         ).toHaveCount(2);
     }
-    await expect(page.getByText("Cơ thể bạn cần khoảng")).toHaveCount(0);
+    await expect(
+        page.getByText(/Hồ sơ đang bật mục Cần hướng dẫn dinh dưỡng cá nhân/),
+    ).toBeVisible();
+    await expect(
+        page.getByText("Chưa có ước tính", { exact: true }),
+    ).toBeVisible();
+    await expect(
+        page.getByRole("link", { name: "Kiểm tra khai báo" }),
+    ).toHaveAttribute("href", "/ho-so-suc-khoe?edit=1");
 });
 
 for (const width of [360, 1440]) {
@@ -154,6 +162,12 @@ for (const [width, height] of sizes) {
             .getByRole("button", { name: "Đăng nhập", exact: true })
             .click();
         await expect(page).toHaveURL(/\/dashboard$/);
+        await expect(
+            page.getByText("Năng lượng lúc nghỉ (BMR)", { exact: true }),
+        ).toBeVisible();
+        await expect(
+            page.getByText("Tổng tiêu hao (TDEE)", { exact: true }),
+        ).toBeVisible();
         await expect(page.locator("h1")).toBeVisible();
         await expect(
             page.getByRole("heading", { name: "Lịch bữa ăn" }),
@@ -231,6 +245,9 @@ for (const [width, height] of sizes) {
                 await save.click();
                 await expect(undo).toBeVisible();
                 await expect(todayCell).toHaveAccessibleName(/bữa đã xác nhận/);
+                await expect(todayCell).toHaveAccessibleName(
+                    /đã ăn [\d.,]+ kcal/,
+                );
                 await page
                     .getByRole("button", { name: "Tháng trước", exact: true })
                     .click();
@@ -282,7 +299,13 @@ for (const [width, height] of sizes) {
                             exact: true,
                         }),
                     ).toBeVisible();
-                    await page.getByLabel("Sắp xếp").selectOption("name");
+                    await page
+                        .locator("summary")
+                        .filter({ hasText: "Sắp xếp" })
+                        .click();
+                    await page
+                        .getByRole("button", { name: "Theo tên", exact: true })
+                        .click();
                     await page
                         .getByRole("button", { name: "Lọc món đã lưu" })
                         .click();

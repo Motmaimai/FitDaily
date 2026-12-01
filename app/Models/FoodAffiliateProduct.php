@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class FoodAffiliateProduct extends Model
 {
-    public const PLATFORMS = ['shopee' => 'Shopee', 'lazada' => 'Lazada', 'tiktok' => 'TikTok Shop'];
+    public const PLATFORMS = ['shopee' => 'Shopee', 'lazada' => 'Lazada', 'tiktok' => 'TikTok Shop', 'other' => 'Nền tảng khác'];
 
     protected $fillable = ['name', 'ingredient', 'platform', 'url', 'image_path', 'price_vnd', 'active'];
 
@@ -26,6 +26,10 @@ final class FoodAffiliateProduct extends Model
             return false;
         }
         $parts = parse_url($url);
+        if ($platform === 'other') {
+            return in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+                && filled($parts['host'] ?? null) && ! isset($parts['user']) && ! isset($parts['pass']);
+        }
         $hosts = [
             'shopee' => ['shopee.vn', 'www.shopee.vn', 's.shopee.vn'],
             'lazada' => ['lazada.vn', 'www.lazada.vn', 's.lazada.vn', 'c.lazada.vn'],

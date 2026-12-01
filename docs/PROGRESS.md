@@ -106,3 +106,65 @@
 - Dashboard có lịch thực đơn thứ Hai–Chủ nhật, lựa chọn xem từng ngày và bảng cả tuần. Thẻ món dùng ảnh nhỏ. Lịch sử thể trạng 30 ngày dùng cùng nguồn và biểu đồ với trang lịch sử chi tiết.
 - Người dùng xác nhận hoặc bỏ xác nhận bữa đã qua và hôm nay trong tuần hiện tại. Mỗi ngày có tối đa một món xác nhận trên mỗi bữa. Dashboard hiển thị lịch sử theo tuần, tháng hoặc năm và phân trang.
 - Tái sử dụng bảng MySQL và snapshot mã hóa hiện có. Dữ liệu xác nhận mới dùng tiền tố `weekly-confirm:` để phân biệt lịch sử V1. Không thêm migration.
+- Lịch tháng hiển thị kcal từng món trên desktop và tổng theo ngày trên mọi kích thước. Tách kcal của món đã xác nhận và món gợi ý cho các bữa còn lại. Ký hiệu ≥ xuất hiện nếu tổng mới tính được từ một phần dữ liệu.
+- Dashboard và Hồ sơ dùng chung phần hiển thị BMR, TDEE và mức kcal mỗi ngày theo mục tiêu. Nếu hệ thống tạm dừng ước tính, giao diện nêu lý do từ trạng thái của hồ sơ.
+
+## Admin Control Center
+
+- Bổ sung quản lý tài khoản/quyền, gói, thanh toán, đối soát và nhật ký quản trị trong Filament. Dashboard dùng doanh thu, đăng ký và dữ liệu kho món thực tế. Kho món có bộ lọc chất lượng dữ liệu.
+- Checkout VietQR mở theo cấu hình và giá được duyệt. Webhook SePay xác thực API Key, giữ snapshot theo đơn, chống xử lý lặp và xử lý bất thường qua đối soát. Tài liệu cấu hình, lịch chạy và các phần còn lại nằm trong [Admin Control Center](ADMIN_CONTROL_CENTER.md).
+
+## Biên tập kho món
+
+- Kho món mở trang riêng để thêm và sửa, có phần công thức và nguyên liệu trong cùng biểu mẫu. Mục Công thức cũ chuyển về Kho món ăn. Chỉnh sửa riêng thông tin món không làm mất xác minh thành phần đã có.
+- Mỗi món có ảnh bìa và tối đa 8 ảnh bổ sung theo thứ tự do admin chọn. Migration `2026_12_01_000016_add_food_gallery` giữ nguyên ảnh bìa cũ và bổ sung thư viện ảnh ở trang chi tiết.
+- Admin dùng toàn bộ chiều rộng còn lại cạnh sidebar. Biểu mẫu món chia thông tin, dinh dưỡng, công thức, xuất bản và ảnh theo nhóm. Tạo món trong admin tự sinh slug có hậu tố ngẫu nhiên. Đổi tên giữ nguyên đường dẫn đã cấp.
+- Liên kết nguồn là tùy chọn trong admin. Món đã xác minh vẫn cần tên nguồn.
+
+## Nội dung gói dịch vụ
+
+- Quản trị viên có thể tạo và sửa gói, mô tả, giá, kỳ hạn và các quyền lợi đã có trên hệ thống. Gói mới cần bật mở bán để xuất hiện với khách hàng. Khi đổi quyền lợi, gói đã cấp dùng snapshot cũ.
+- Trang thêm và chỉnh sửa gói mở riêng từ danh sách. Biểu mẫu chia nhóm thông tin, quyền lợi, cấu hình bán và xác nhận.
+
+## Giao diện vận hành
+
+- Tình trạng hệ thống hiển thị thẻ kiểm tra, thời điểm làm mới và cấu hình tích hợp. Nhật ký quản trị có bộ lọc hoạt động, tên người thực hiện và chi tiết trước/sau theo trường nghiệp vụ.
+
+## Trang gói và thanh toán VietQR
+
+- Trang gói hiển thị kỳ hạn và quyền lợi đang cấp. Đăng ký, nâng cấp và gia hạn dùng hộp thoại VietQR, cho chọn tài khoản nhận tiền và cập nhật sau khi nhận webhook.
+- Admin quản lý nhiều tài khoản nhận tiền. Đơn sử dụng tài khoản và gateway đã lưu tại lúc tạo, kể cả khi tài khoản bị tắt sau đó. Migration `2026_12_01_000018_create_payment_accounts` bổ sung cấu hình và định danh giao dịch theo tài khoản.
+- Gói trả phí có nút nâng cấp từ gói Miễn phí và bước xác nhận giá, kỳ hạn trước khi tạo VietQR. Khi chưa đủ cấu hình thanh toán, người dùng vẫn có thể xem thông tin gói. Admin thấy lý do tại Tình trạng hệ thống.
+- Trang gói hiển thị lịch sử đơn riêng của người dùng. Đơn chờ thanh toán mở lại được VietQR trong 15 phút. Khi hết hạn, mã QR ngừng hiển thị và chuyển khoản phát sinh từ thời điểm hết hạn không kích hoạt gói.
+- Quản trị viên có thể duyệt thủ công từ danh sách đơn bằng mã giao dịch trên sao kê, tài khoản nhận, số tiền, thời điểm và lý do. Giao dịch đã có từ SePay được tái sử dụng theo mã ngân hàng. Duyệt yêu cầu mật khẩu và ghi audit.
+- Danh sách đơn hiển thị tên, email và menu Thao tác. Đơn đang chờ hoặc cần đối soát có thể hủy khi admin nhập lý do và xác thực lại. Khoản tiền đến cho đơn đã hủy được đưa vào đối soát.
+
+## Phân tích ảnh bữa ăn VIP
+
+- Thêm chụp/tải ảnh có đồng ý, xử lý nền OpenAI, lịch sử riêng tư, báo cáo theo thời gian và phản hồi có cấu trúc. AI trả ước tính nhiều món. Việc so sánh mức năng lượng tham khảo thực hiện trong ứng dụng.
+- Filament cho cấu hình quyền theo gói và xem trạng thái, token, thời gian, chi phí ước tính. [Cấu hình và vận hành](MEAL_PHOTO_ANALYSIS.md)
+- Lịch sử xử lý hiển thị nguyên nhân lỗi OpenAI đã phân loại. Thẻ tổng quan tải cùng trang admin để không cần yêu cầu Livewire tự động ngay khi mở.
+- Seeder `DemoMealScansSeeder` tạo tài khoản xem thử riêng và kết quả có nhãn minh họa. Màn kết quả làm nổi bật kcal, nhóm dưỡng chất và trạng thái lịch sử.
+- Báo cáo, lịch sử và phản hồi dùng dropdown theo bộ màu ứng dụng. Báo cáo hiển thị kỳ đang xem và chỉ mở trường ngày khi chọn khoảng tùy chỉnh.
+- Kho món và Món yêu thích dùng dropdown cùng bộ lọc nhanh theo khoảng kcal. Thẻ món dùng trái tim để biểu thị trạng thái lưu.
+- Trang chi tiết đưa nguyên liệu và các bước chế biến lên trước dinh dưỡng. Có danh sách đánh dấu nguyên liệu và thư viện ảnh đổi ngay trên trang.
+- Hồ sơ sức khỏe dùng chiều rộng còn lại cạnh sidebar. Thể trạng, năng lượng và tùy chọn bữa ăn có nhóm riêng. Biểu mẫu dùng dropdown đồng bộ.
+- Món yêu thích dùng lưới bộ lọc đồng chiều cao, có nút xóa lọc và trạng thái riêng khi bộ lọc không khớp.
+- Chi tiết ngày trong lịch bữa ăn có nút gợi ý lại bằng icon, dùng cùng thao tác làm mới và giữ vị trí cuộn.
+- Dashboard gộp hành động nhanh ở đầu trang, rút chiều cao các hàng lịch trống và dùng React Datepicker tiếng Việt để chọn tháng/năm.
+
+## Cấu hình nhà cung cấp AI và thông báo giao dịch
+
+- Admin có thể lưu nhiều cấu hình OpenAI và Google Gemini cho phân tích ảnh và trợ lý dinh dưỡng, bật/tắt, đổi thứ tự ưu tiên và nhập giá đầu vào/đầu ra theo triệu token. Khóa API mã hóa trong MySQL. Phiếu đang chờ giữ nhà cung cấp và model tại lúc gửi.
+- Email khách hàng và Telegram quản trị chạy qua queue `notifications` khi bật kênh tương ứng.
+- **Hệ thống → Email → Mẫu email** xem trước HTML với dữ liệu minh họa, gửi thử và bật/tắt gửi tự động. Nội dung quản lý trong mã nguồn. Email xác minh và đặt lại mật khẩu dùng cùng giao diện HTML và giữ liên kết bảo mật.
+- **Hệ thống → Email → Cấu hình SMTP** lưu máy chủ, cổng, kiểu TLS, thông tin đăng nhập và người gửi. Kiểm tra kết nối bằng cấu hình đã lưu rồi gửi thử. Khi bật, các job email khách hàng dùng SMTP trong admin. Nếu tắt, các job dùng mailer trong môi trường hiện hành. Mật khẩu SMTP được mã hóa trong MySQL.
+- **Hệ thống → Telegram** lưu bot token đã mã hóa và Chat ID. Kiểm tra kết nối xác thực bot và quyền tra cứu chat. Nút gửi thử kiểm tra khả năng đăng tin thực tế tại chat đích.
+- Worker triển khai chạy `php artisan queue:work --queue=default,notifications,food-scan --timeout=60` hoặc cấu hình các worker riêng theo queue. Kiểm tra job lỗi bằng `php artisan queue:failed`.
+- Email và Telegram có lịch sử gửi riêng trong Admin. Bảng theo dõi lượt chờ, gửi, thử lại, thất bại và bỏ qua, cùng thời điểm gửi và số lần thử. Đích nhận được che. Lịch sử chỉ lưu thông tin vận hành và bắt đầu ghi từ thời điểm triển khai.
+- Kho món ăn hỗ trợ nền tảng tiếp thị khác với liên kết HTTP hoặc HTTPS từ tên miền tùy chọn.
+- Ảnh sản phẩm tiếp thị được kiểm tra khi còn là tệp tạm và chỉ chuyển vào kho ảnh khi lưu từng sản phẩm.
+- Thẻ sản phẩm trên trang món ăn dùng ảnh thu gọn, nhãn sàn hoặc tên miền, giá tham khảo và nút mở trang bán.
+- Công cụ năng lượng dùng chung giao diện cho khách và tài khoản, với lựa chọn giới tính dạng thẻ, dropdown vận động và kết quả TDEE, BMR, BMI theo thứ bậc.
+- Khách nhận gợi ý sáng, trưa và tối từ công thức đã xác minh sau khi tính năng lượng. Nút đổi món xoay các lựa chọn trong lần tính hiện tại và không cần tạo hồ sơ.
+- Trang chào mừng xuất HTML ngay từ máy chủ. Nội dung giới thiệu tính calo, gợi ý theo bữa, phân tích ảnh AI và kho món Việt có tìm kiếm trực tiếp, kèm metadata riêng cho trang chủ.

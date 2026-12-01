@@ -93,6 +93,7 @@ final class FoodCatalogController
             ->map(fn (FoodAffiliateProduct $product) => [
                 'id' => $product->id, 'name' => $product->name, 'ingredient' => $product->ingredient,
                 'platform' => FoodAffiliateProduct::PLATFORMS[$product->platform], 'price' => $product->price_vnd,
+                'merchantDomain' => $product->platform === 'other' ? parse_url($product->url, PHP_URL_HOST) : null,
                 'image' => $product->image_path ? Storage::disk('public')->url($product->image_path) : null,
             ])->values();
         $related = $user ? collect($suggestions)->where('id', '!=', $food->id)->unique('slug')->take(4)->values()
@@ -103,10 +104,12 @@ final class FoodCatalogController
 
         return Inertia::render('Catalog', [
             'foods' => null, 'q' => '',
-            'food' => [...$food->only(['slug', 'name', 'description', 'basis', 'source_label', 'source_url', ...Food::NUTRIENTS, 'servings']), 'image' => $food->imageUrl()],
+            'food' => [...$food->only(['slug', 'name', 'description', 'basis', 'source_label', 'source_url', ...Food::NUTRIENTS, 'servings']),
+                'image' => $food->imageUrl(), 'gallery' => $food->galleryUrls()],
             'favorite' => $user ? ['id' => $food->id, 'saved' => $user->favoriteFoods()->whereKey($food->id)->exists()] : null,
             'suggestion' => collect($suggestions)->firstWhere('id', $food->id),
-            'recipe' => $recipe?->only(['instructions', 'prep_minutes', 'cook_minutes', 'serves', 'allergens', 'ingredients']),
+            'recipe' => $recipe ? [...$recipe->only(['instructions', 'prep_minutes', 'cook_minutes', 'serves', 'ingredients']),
+                'allergens' => array_map(fn (string $code) => Recipe::ALLERGENS[$code] ?? $code, $recipe->allergens ?? [])] : null,
             'portion' => $portion, 'products' => $products, 'related' => $related,
         ]);
     }

@@ -36,6 +36,8 @@ const accountPages = new Set([
     "HealthHistory",
     "HealthProfile",
     "Plans",
+    "MealScan",
+    "Checkout",
     "Coach",
     "Energy",
     "Catalog",

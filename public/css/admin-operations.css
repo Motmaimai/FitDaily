@@ -1,0 +1,72 @@
+.admin-ops-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.admin-ops-grid--integrations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-ops-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.admin-ops-count {
+    margin-inline-end: .5rem;
+    font-size: 1.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.admin-audit-detail {
+    display: grid;
+    gap: .75rem;
+}
+
+.admin-audit-sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.admin-audit-sections > :first-child {
+    grid-column: 1 / -1;
+}
+
+.admin-audit-detail > div {
+    display: grid;
+    grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr);
+    gap: .75rem;
+    padding-block: .5rem;
+    border-block-end: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.admin-audit-detail dt {
+    font-weight: 600;
+}
+
+.admin-audit-detail dd {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+@media (max-width: 900px) {
+    .admin-ops-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-audit-sections {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    .admin-ops-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

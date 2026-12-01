@@ -21,10 +21,10 @@ final class Food extends Model
 
     protected $fillable = [
         'food_category_id', 'slug', 'name', 'description', 'kind', 'basis', 'source_url',
-        'source_label', 'status', 'barcode', 'image_path', 'meal_types', ...self::NUTRIENTS,
+        'source_label', 'status', 'barcode', 'image_path', 'gallery_paths', 'meal_types', ...self::NUTRIENTS,
     ];
 
-    protected $casts = ['meal_types' => 'array'];
+    protected $casts = ['meal_types' => 'array', 'gallery_paths' => 'array'];
 
     protected static function booted(): void
     {
@@ -48,6 +48,20 @@ final class Food extends Model
     public function affiliateProducts(): HasMany
     {
         return $this->hasMany(FoodAffiliateProduct::class);
+    }
+
+    public function recipes(): HasMany
+    {
+        return $this->hasMany(Recipe::class);
+    }
+
+    /** @return list<string> */
+    public function galleryUrls(): array
+    {
+        return array_values(array_map(
+            fn (string $path) => Storage::disk('public')->url($path),
+            $this->gallery_paths ?? [],
+        ));
     }
 
     public function imageUrl(): ?string

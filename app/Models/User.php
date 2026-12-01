@@ -75,7 +75,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $panel->getId() === 'admin' && $this->is_admin && $this->hasVerifiedEmail();
+        return $panel->getId() === 'admin' && $this->is_admin && $this->hasVerifiedEmail() && ! $this->locked_at;
     }
 
     /**
@@ -110,6 +110,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'locked_at' => 'datetime',
         ];
     }
 }

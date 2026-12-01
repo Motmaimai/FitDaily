@@ -2,11 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Jobs\DeliverCustomerNotification;
+use App\Models\NotificationDelivery;
+use App\Models\NotificationSetting;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia;
 
@@ -28,6 +33,8 @@ it('rejects registration with invalid metrics without creating a partial account
 
 it('registers with a health profile and opens the dashboard', function (): void {
     Notification::fake();
+    Queue::fake();
+    NotificationSetting::query()->where('key', 'welcome')->update(['enabled' => true]);
     $this->post('/register', [
         'name' => 'Nguyễn An',
         'email' => 'an@example.test',
@@ -39,6 +46,8 @@ it('registers with a health profile and opens the dashboard', function (): void 
     ])->assertRedirect('/dashboard');
 
     $user = User::query()->sole();
+    Queue::assertPushedOn('notifications', DeliverCustomerNotification::class,
+        fn (DeliverCustomerNotification $job): bool => $job->event === 'welcome' && $job->userId === $user->id);
     expect($user->is_admin)->toBeFalse();
     expect($user->hasVerifiedEmail())->toBeFalse()->and($user->healthProfileVersions()->count())->toBe(1);
     $this->assertAuthenticatedAs($user);
@@ -62,6 +71,11 @@ it('allows password reset using an emailed token', function (): void {
     $user = User::factory()->create();
     $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status');
     $notification = Notification::sent($user, ResetPassword::class)->sole();
+    $mail = $notification->toMail($user);
+    expect(view($mail->view, $mail->viewData)->render())->toContain('/icons/calo-192.png', 'Đặt lại mật khẩu');
+    expect($mail->viewData['url'])->toContain($notification->token);
+    $mail->send(Mail::mailer());
+    expect(NotificationDelivery::query()->where('event', 'reset')->sole()->status)->toBe('sent');
 
     $this->post('/reset-password', [
         'email' => $user->email,

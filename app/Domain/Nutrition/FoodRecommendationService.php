@@ -44,42 +44,57 @@ final readonly class FoodRecommendationService
         $seed = (int) hexdec(substr(hash('sha256', $user->getKey().':'.$date), 0, 7));
         $key = 'v4-recommendations:'.$user->getKey().':'.$fingerprint;
 
-        return Cache::remember($key, now()->addHours(2), function () use ($pool, $preferences, $profile, $seed, $optionsPerMeal): array {
-            $menus = [];
-            $foods = [];
-            $featuredRecipes = [];
-            foreach (MealPlanGeneratorService::DISTRIBUTION[3] as $slot => $share) {
-                $energy = $profile['energy'] * $share;
-                $options = $pool->where('meal', $slot)->filter(function (Recipe $recipe) use ($energy): bool {
-                    $base = (float) $recipe->food->energy * $recipe->portion_grams / 100;
+        return Cache::remember($key, now()->addHours(2),
+            fn (): array => $this->rank($pool, $preferences, (float) $profile['energy'], $seed, $optionsPerMeal));
+    }
 
-                    return $base > 0 && $energy >= $base * 0.5 && $energy <= $base * 2;
-                });
-                $random = new Randomizer(new Mt19937($seed + count($menus)));
-                $used = [];
-                foreach (range(1, $optionsPerMeal) as $rank) {
-                    if ($options->isEmpty()) {
-                        break;
-                    }
-                    $fresh = $rank === 1 ? $options->whereNotIn('id', $featuredRecipes) : $options;
-                    $item = $this->meals->choose($fresh->isEmpty() ? $options : $fresh, $preferences, $slot, $energy, $random, $used);
-                    $recipe = $options->firstWhere('id', $item['recipe_id']);
-                    $options = $options->where('id', '!=', $item['recipe_id']);
-                    $card = ['id' => $recipe->food->id, 'name' => $item['name'], 'slug' => $recipe->food->slug,
-                        'meal' => $slot, 'grams' => $item['grams'], 'nutrition' => $item['nutrition'],
-                        'image' => $recipe->food->imageUrl(),
-                        'minutes' => $item['prep_minutes'], 'source' => $item['source'],
-                        'reason' => 'Khẩu phần được tính theo mức năng lượng tham khảo của bữa.'];
-                    $foods[] = $card;
-                    if ($rank === 1) {
-                        $menus[] = $card;
-                        $featuredRecipes[] = $recipe->id;
-                    }
+    public function forGuest(float $dailyEnergy): array
+    {
+        $ranked = $this->rank($this->candidates([]), [], $dailyEnergy, random_int(0, 1_000_000), 7);
+
+        return collect($ranked['foods'])->groupBy('meal')
+            ->map(fn (Collection $items) => $items->unique('id')->map(fn (array $item) => [
+                'slug' => $item['slug'], 'name' => $item['name'], 'grams' => $item['grams'],
+                'energy' => $item['nutrition']['energy'], 'image' => $item['image'],
+            ])->values()->all())->all();
+    }
+
+    private function rank(Collection $pool, array $preferences, float $dailyEnergy, int $seed, int $optionsPerMeal): array
+    {
+        $menus = [];
+        $foods = [];
+        $featuredRecipes = [];
+        foreach (MealPlanGeneratorService::DISTRIBUTION[3] as $slot => $share) {
+            $energy = $dailyEnergy * $share;
+            $options = $pool->where('meal', $slot)->filter(function (Recipe $recipe) use ($energy): bool {
+                $base = (float) $recipe->food->energy * $recipe->portion_grams / 100;
+
+                return $base > 0 && $energy >= $base * 0.5 && $energy <= $base * 2;
+            });
+            $random = new Randomizer(new Mt19937($seed + count($menus)));
+            $used = [];
+            foreach (range(1, $optionsPerMeal) as $rank) {
+                if ($options->isEmpty()) {
+                    break;
+                }
+                $fresh = $rank === 1 ? $options->whereNotIn('id', $featuredRecipes) : $options;
+                $item = $this->meals->choose($fresh->isEmpty() ? $options : $fresh, $preferences, $slot, $energy, $random, $used);
+                $recipe = $options->firstWhere('id', $item['recipe_id']);
+                $options = $options->where('id', '!=', $item['recipe_id']);
+                $card = ['id' => $recipe->food->id, 'name' => $item['name'], 'slug' => $recipe->food->slug,
+                    'meal' => $slot, 'grams' => $item['grams'], 'nutrition' => $item['nutrition'],
+                    'image' => $recipe->food->imageUrl(),
+                    'minutes' => $item['prep_minutes'], 'source' => $item['source'],
+                    'reason' => 'Khẩu phần được tính theo mức năng lượng tham khảo của bữa.'];
+                $foods[] = $card;
+                if ($rank === 1) {
+                    $menus[] = $card;
+                    $featuredRecipes[] = $recipe->id;
                 }
             }
+        }
 
-            return ['status' => count($menus) === 3 ? 'ready' : 'limited', 'foods' => $foods, 'menus' => $menus];
-        });
+        return ['status' => count($menus) === 3 ? 'ready' : 'limited', 'foods' => $foods, 'menus' => $menus];
     }
 
     public function browseByMeal(array $preferences): Collection

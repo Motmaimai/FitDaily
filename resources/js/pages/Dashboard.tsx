@@ -1,6 +1,7 @@
-import { Head, Link } from "@inertiajs/react";
-import { ArrowRight, Flame, RefreshCw, Scale } from "lucide-react";
+import { Head, Link, router } from "@inertiajs/react";
+import { ArrowRight, Camera, Flame, RefreshCw, Scale } from "lucide-react";
 import { useState } from "react";
+import EnergySummary, { type EnergyStatus } from "../components/EnergySummary";
 import MealCalendar from "../components/MealCalendar";
 import type { MenuDay, MealRecords } from "../components/MealCalendar";
 import { Trend } from "./HealthHistory";
@@ -11,6 +12,7 @@ type Profile = {
     height: number;
     goal: Goal;
     energy: number | null;
+    energy_status: EnergyStatus;
 };
 const goals = { lose: "Giảm cân", maintain: "Duy trì", gain: "Tăng cân" };
 type Goal = keyof typeof goals;
@@ -51,9 +53,27 @@ export default function Dashboard({
     profileUpdated: boolean;
 }) {
     const [pending, setPending] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
+    const canRefresh =
+        recommendations.foods.length > recommendations.menus.length;
+
+    function refreshSuggestions() {
+        if (!canRefresh || refreshing || pending) return;
+        router.get(
+            "/dashboard",
+            { month, variant: (variant + 1) % 30 },
+            {
+                only: ["week", "variant"],
+                preserveState: true,
+                preserveScroll: true,
+                onStart: () => setRefreshing(true),
+                onFinish: () => setRefreshing(false),
+            },
+        );
+    }
     const last = healthEntries.at(-1);
     return (
-        <main className="public-layout space-y-7 py-6 sm:py-9">
+        <main className="public-layout space-y-6 py-5 sm:py-7">
             <Head title="Dành cho bạn" />
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
@@ -64,16 +84,21 @@ export default function Dashboard({
                         Khẩu phần và món ăn gợi ý theo thể trạng của bạn.
                     </p>
                 </div>
-                <Link href="/mon-an" className="action-secondary">
-                    Khám phá món ăn <ArrowRight size={16} aria-hidden="true" />
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                    <a href="#goi-y" className="action-secondary">
+                        Xem lịch bữa ăn
+                    </a>
+                    <Link href="/phan-tich-bua-an" className="action">
+                        <Camera size={17} aria-hidden="true" /> Phân tích bữa ăn
+                    </Link>
+                </div>
             </header>
             {profileUpdated && (
                 <p role="status" className="rounded-lg bg-mint p-3">
                     Đã cập nhật thể trạng và tính lại gợi ý.
                 </p>
             )}
-            <div className="grid gap-4 xl:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <section className="panel space-y-3">
                     <div className="flex items-center gap-2">
                         <Scale
@@ -85,7 +110,7 @@ export default function Dashboard({
                     </div>
                     {profile && result ? (
                         <>
-                            <dl className="flex flex-wrap gap-x-7 gap-y-3">
+                            <dl className="grid grid-cols-3 gap-2 rounded-xl border border-line bg-canvas p-3">
                                 <div>
                                     <dt className="text-xs text-muted">
                                         Chiều cao
@@ -140,21 +165,12 @@ export default function Dashboard({
                         <Flame size={20} aria-hidden="true" />
                         <h2 className="font-semibold">Nhu cầu năng lượng</h2>
                     </div>
-                    {profile?.energy != null ? (
-                        <p className="my-2">
-                            Cơ thể bạn cần khoảng{" "}
-                            <strong className="text-3xl">
-                                {number.format(profile.energy)} kcal
-                            </strong>{" "}
-                            mỗi ngày theo mục tiêu này.
-                        </p>
-                    ) : (
-                        <p className="my-3 text-sm text-muted">
-                            {result && result.bmr === null
-                                ? "Chưa thể tính năng lượng tự động. Hãy kiểm tra tuổi và mục cần hướng dẫn dinh dưỡng cá nhân trong hồ sơ."
-                                : "Chưa có mức tham khảo cho thể trạng và lựa chọn hiện tại."}
-                        </p>
-                    )}
+                    <EnergySummary
+                        bmr={result?.bmr ?? null}
+                        tdee={result?.tdee ?? null}
+                        energy={profile?.energy ?? null}
+                        status={profile?.energy_status ?? "incomplete"}
+                    />
                     {profile && (
                         <div
                             className="flex flex-wrap gap-1.5"
@@ -187,25 +203,9 @@ export default function Dashboard({
                             )}
                         </div>
                     )}
-                    {result && (
-                        <details className="mt-3 text-sm text-muted">
-                            <summary>Xem cách tính</summary>
-                            <p className="mt-1">
-                                Năng lượng nghỉ (BMR):{" "}
-                                {result.bmr == null
-                                    ? "—"
-                                    : number.format(result.bmr) + " kcal/ngày"}
-                                . Tiêu hao hằng ngày (TDEE):{" "}
-                                {result.tdee == null
-                                    ? "—"
-                                    : number.format(result.tdee) + " kcal/ngày"}
-                                .
-                            </p>
-                        </details>
-                    )}
                 </section>
                 <section
-                    className="panel space-y-3"
+                    className="panel space-y-3 sm:col-span-2 xl:col-span-1"
                     aria-labelledby="dashboard-health"
                 >
                     <h2 id="dashboard-health" className="panel-title">
@@ -240,25 +240,35 @@ export default function Dashboard({
                     </Link>
                 </section>
             </div>
-            <section id="goi-y" className="space-y-4" aria-busy={pending}>
+            <section
+                id="goi-y"
+                className="scroll-mt-20 space-y-4"
+                aria-busy={pending || refreshing}
+            >
                 <div className="panel-heading">
                     <h2 className="text-2xl font-bold tracking-tight">
                         {recommendations.status === "needs_review"
                             ? "Tham khảo món theo bữa"
                             : "Lịch bữa ăn"}
                     </h2>
-                    {recommendations.foods.length >
-                        recommendations.menus.length && (
-                        <Link
-                            href={`/dashboard?variant=${(variant + 1) % 30}`}
-                            data={{ month }}
-                            only={["week", "variant"]}
-                            preserveState
-                            preserveScroll
+                    {canRefresh && (
+                        <button
+                            type="button"
+                            onClick={refreshSuggestions}
+                            disabled={pending || refreshing}
                             className="action-secondary"
                         >
-                            <RefreshCw size={16} /> Gợi ý món khác
-                        </Link>
+                            <RefreshCw
+                                size={16}
+                                aria-hidden="true"
+                                className={
+                                    refreshing
+                                        ? "motion-safe:animate-spin"
+                                        : undefined
+                                }
+                            />{" "}
+                            Gợi ý món khác
+                        </button>
                     )}
                 </div>
                 {notes[recommendations.status] && (
@@ -277,6 +287,9 @@ export default function Dashboard({
                     today={today}
                     month={month}
                     variant={variant}
+                    onRefresh={canRefresh ? refreshSuggestions : undefined}
+                    refreshing={refreshing}
+                    refreshDisabled={pending}
                 />
             </section>
             <section className="space-y-3 border-t border-line pt-5">

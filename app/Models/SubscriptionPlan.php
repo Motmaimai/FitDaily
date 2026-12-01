@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class SubscriptionPlan extends Model
 {
-    protected $fillable = ['code', 'name', 'is_active'];
+    protected $fillable = ['code', 'name', 'description', 'is_active', 'price_vnd', 'duration_days', 'is_for_sale'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'is_for_sale' => 'boolean', 'price_vnd' => 'integer', 'duration_days' => 'integer'];
 
     public function entitlements(): HasMany
     {

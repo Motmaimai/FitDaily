@@ -48,7 +48,7 @@ final class DashboardController
 
         return Inertia::render('Dashboard', [
             'result' => $profile['assessment'] ?? null,
-            'profile' => $profile === null ? null : array_intersect_key($profile, array_flip(['goal', 'weight', 'height', 'energy', 'energy_low', 'energy_high'])),
+            'profile' => $profile === null ? null : array_intersect_key($profile, array_flip(['goal', 'weight', 'height', 'energy', 'energy_low', 'energy_high', 'energy_status'])),
             'recommendations' => $ranked,
             'groups' => (object) $groups->all(),
             'browseGroups' => (object) $browseGroups->all(),

@@ -22,6 +22,12 @@ final class FeatureAccess
 
     public function limit(User $user, string $feature): int
     {
+        $subscription = $user->subscription()->with('plan')->first();
+        if ($subscription?->plan->is_active && ($subscription->expires_at === null || $subscription->expires_at->isFuture())
+            && $subscription->entitlements_snapshot !== null) {
+            return (int) ($subscription->entitlements_snapshot[$feature] ?? 0);
+        }
+
         return (int) $this->plan($user)->entitlements()->where('feature', $feature)->value('limit_value');
     }
 

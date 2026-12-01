@@ -15,7 +15,7 @@
         $publicCatalog = $path === '/mon-an' || isset($mealTitles[$path]);
         $public = $publicCatalog || in_array($path, ['/', '/cong-cu-nang-luong'], true)
             || ($food && !str_starts_with($food['slug'], 'fitdaily-demo-'));
-        $description = ($food['description'] ?? null) ?: config('brand.description');
+        $description = $path === '/' ? config('brand.home_description') : (($food['description'] ?? null) ?: config('brand.description'));
         $imagePath = filled($food['image'] ?? null) ? parse_url($food['image'], PHP_URL_PATH) : null;
         $image = $origin.($imagePath ?: '/images/vietnamese-meal-1200.webp');
         $recipe = $page['props']['recipe'] ?? null;
@@ -35,7 +35,7 @@
             ]);
         }
         $title = match ($path) {
-            '/' => config('brand.name').' – Gợi ý món ăn và tính nhu cầu năng lượng',
+            '/' => config('brand.home_title').' · '.config('brand.name'),
             '/cong-cu-nang-luong' => 'Tính BMI, BMR và TDEE · '.config('brand.name'),
             '/mon-an' => 'Bảng calo món ăn Việt Nam · '.config('brand.name'),
             default => isset($mealTitles[$path]) || $food ? ($mealTitles[$path] ?? $food['name']).' · '.config('brand.name') : config('brand.name'),
@@ -91,6 +91,16 @@
             </main>
         </noscript>
     @endif
-    @inertia
+    @if ($path === '/' && isset($page['props']['landingMarkup']))
+        {{-- The same escaped Blade output is used for the first response and subsequent Inertia visits. --}}
+        @if (config('inertia.use_script_element_for_initial_page'))
+            <script data-page="app" type="application/json">{!! json_encode($page, JSON_HEX_TAG) !!}</script>
+            <div id="app">{!! $page['props']['landingMarkup'] !!}</div>
+        @else
+            <div id="app" data-page="{{ json_encode($page) }}">{!! $page['props']['landingMarkup'] !!}</div>
+        @endif
+    @else
+        @inertia
+    @endif
 </body>
 </html>

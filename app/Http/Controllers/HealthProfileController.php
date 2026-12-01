@@ -30,7 +30,9 @@ final class HealthProfileController
         return Inertia::render('HealthProfile', [
             'edit' => $request->boolean('edit'),
             'summary' => ['age' => $profile->assessmentAge(), 'bmi' => $summary['assessment']['bmi'] ?? null,
-                'goal' => $summary['goal'] ?? 'maintain', 'energy' => $summary['energy'] ?? null],
+                'goal' => $summary['goal'] ?? 'maintain', 'energy' => $summary['energy'] ?? null,
+                'bmr' => $summary['assessment']['bmr'] ?? null, 'tdee' => $summary['assessment']['tdee'] ?? null,
+                'energy_status' => $summary['energy_status'] ?? 'unsupported'],
             'profile' => [
                 ...array_intersect_key($profile->metrics, array_flip(['height', 'weight', 'sex', 'activity', 'needs_guidance', 'diet', 'allergies', 'liked_foods', 'disliked_foods', 'excluded_foods', 'daily_budget', 'prep_minutes'])),
                 'age' => isset($profile->metrics['birth_date']) ? null : (string) $profile->assessmentAge(),

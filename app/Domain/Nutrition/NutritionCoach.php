@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Nutrition;
 
+use App\Models\AiProviderProfile;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -31,6 +32,11 @@ final class NutritionCoach
 
     public function configured(): bool
     {
+        return AiProviderProfile::selected() !== null || $this->legacyConfigured();
+    }
+
+    private function legacyConfigured(): bool
+    {
         return filled(config('food_scan.openai.key')) && filled(config('food_scan.coach_model'));
     }
 
@@ -38,26 +44,39 @@ final class NutritionCoach
     {
         $tips = self::TIPS[$topic];
         $fallback = ['tips' => array_values($tips), 'ai_selected' => false];
-        if (! $useAI || ! $this->configured()) {
+        if (! $useAI) {
             return $fallback;
         }
 
         try {
-            $response = Http::withToken(config('food_scan.openai.key'))->connectTimeout(3)->timeout(12)
-                ->post(config('food_scan.openai.endpoint'), [
-                    'model' => config('food_scan.coach_model'), 'store' => false, 'max_output_tokens' => 300,
-                    'input' => 'Choose one or two IDs from the approved suggestions given the topic. Input: '.json_encode([
-                        'topic' => $topic, 'suggestions' => $tips,
-                    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                    'text' => ['format' => [
-                        'type' => 'json_schema', 'name' => 'coach_tips', 'strict' => true,
-                        'schema' => ['type' => 'object', 'required' => ['ids'], 'additionalProperties' => false, 'properties' => [
-                            'ids' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => array_keys($tips)]],
-                        ]],
-                    ]],
-                ])->throw()->json();
-            $text = collect($response['output'] ?? [])->flatMap(fn ($message) => $message['content'] ?? [])
-                ->firstWhere('type', 'output_text')['text'] ?? '';
+            $profile = AiProviderProfile::selected();
+            if (! $profile && ! $this->legacyConfigured()) {
+                return $fallback;
+            }
+            $prompt = 'Choose one or two IDs from the approved suggestions given the topic. Input: '.json_encode([
+                'topic' => $topic, 'suggestions' => $tips,
+            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            $schema = ['type' => 'object', 'required' => ['ids'], 'additionalProperties' => false, 'properties' => [
+                'ids' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => array_keys($tips)]],
+            ]];
+            $client = Http::connectTimeout(3)->timeout(12)->withoutRedirecting();
+            if ($profile?->provider === 'gemini') {
+                $response = $client->withHeaders(['x-goog-api-key' => $profile->api_key])
+                    ->post('https://generativelanguage.googleapis.com/v1beta/models/'.rawurlencode($profile->model).':generateContent', [
+                        'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                        'generationConfig' => ['responseMimeType' => 'application/json', 'responseJsonSchema' => $schema, 'maxOutputTokens' => 1024],
+                    ])->throw();
+                $text = collect($response->json('candidates.0.content.parts', []))->reject(fn ($part) => $part['thought'] ?? false)->pluck('text')->implode('');
+            } else {
+                $response = $client->withToken($profile?->api_key ?? config('food_scan.openai.key'))
+                    ->post($profile ? 'https://api.openai.com/v1/responses' : config('food_scan.openai.endpoint'), [
+                        'model' => $profile?->model ?? config('food_scan.coach_model'), 'store' => false, 'max_output_tokens' => 300,
+                        'input' => $prompt,
+                        'text' => ['format' => ['type' => 'json_schema', 'name' => 'coach_tips', 'strict' => true, 'schema' => $schema]],
+                    ])->throw();
+                $text = collect($response->json('output', []))->flatMap(fn ($message) => $message['content'] ?? [])
+                    ->firstWhere('type', 'output_text')['text'] ?? '';
+            }
             $ids = json_decode($text, true, 16, JSON_THROW_ON_ERROR)['ids'] ?? [];
             if (! is_array($ids) || ! array_is_list($ids) || count($ids) < 1 || count($ids) > 2) {
                 return $fallback;

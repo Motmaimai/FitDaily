@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Fortify;
 
 use App\Http\Requests\EnergyRequest;
+use App\Jobs\DeliverCustomerNotification;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -35,6 +36,7 @@ final class CreateUser implements CreatesNewUsers
                 'metrics' => $profile, 'consent_version' => 'health-profile-v1', 'consented_at' => now(),
             ]);
             $user->healthProfileVersions()->create(['version' => 1, 'snapshot' => $profile]);
+            DeliverCustomerNotification::dispatchEvent($user->id, 'welcome');
 
             return $user;
         }, attempts: 3);

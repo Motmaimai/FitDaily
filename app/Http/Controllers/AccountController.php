@@ -47,6 +47,7 @@ final class AccountController
         ]);
 
         $user = $request->user();
+        abort_if($user->is_admin, 403);
         Auth::logout();
         DB::transaction(function () use ($user): void {
             DB::table('sessions')->where('user_id', $user->id)->delete();

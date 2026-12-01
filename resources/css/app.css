@@ -279,6 +279,10 @@
     .responsive-dialog {
         @apply inset-0 m-auto max-w-md rounded-panel p-6;
     }
+
+    .responsive-dialog.payment-dialog {
+        @apply w-[calc(100%-2rem)] max-w-3xl;
+    }
 }
 
 .editorial-banner {
@@ -298,9 +302,48 @@
     @apply rounded-[1.75rem] border border-line bg-surface p-5 shadow-panel sm:p-8;
 }
 
-@media (min-width: 64rem) {
-    .food-app-content > .profile-page {
-        max-width: 73rem;
-        margin-inline: 0;
-    }
+.meal-month-popper.react-datepicker-popper {
+    z-index: 30;
+}
+
+.meal-month-calendar.react-datepicker {
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: inherit;
+    box-shadow: 0 10px 30px rgb(20 43 33 / 14%);
+}
+
+.meal-month-calendar .react-datepicker__header {
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-canvas);
+}
+
+.meal-month-calendar .react-datepicker__month-text {
+    min-width: 3.7rem;
+    min-height: 2.75rem;
+    padding: 0.45rem 0.25rem;
+    border-radius: 0.55rem;
+    line-height: 1.2;
+}
+
+.meal-month-calendar
+    .react-datepicker__month-text:hover:not([aria-disabled="true"]),
+.meal-month-calendar .react-datepicker__month-text--keyboard-selected {
+    background: var(--color-mint);
+    color: var(--color-primary-dark);
+}
+
+.meal-month-calendar .react-datepicker__month-text--selected,
+.meal-month-calendar
+    .react-datepicker__month-text--selected:hover:not([aria-disabled="true"]) {
+    background: var(--color-primary-dark);
+    color: white;
+}
+
+.meal-month-calendar .react-datepicker__month-text:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
 }

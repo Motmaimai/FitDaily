@@ -1,5 +1,12 @@
 import { Link, usePage } from "@inertiajs/react";
-import { Compass, CreditCard, Heart, Home, UserRound } from "lucide-react";
+import {
+    Camera,
+    Compass,
+    CreditCard,
+    Heart,
+    Home,
+    UserRound,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import BrandLogo from "./BrandLogo";
 
@@ -36,7 +43,18 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         account: { name: string; plan: string | null } | null;
     }>();
     if (!props.account) return children;
-    const desktopLinks = [...links.slice(0, 2), favorites, ...links.slice(2)];
+    const scanner = {
+        href: "/phan-tich-bua-an",
+        label: "Phân tích bữa ăn",
+        mobile: "Quét ảnh",
+        icon: Camera,
+    };
+    const desktopLinks = [
+        ...links.slice(0, 2),
+        scanner,
+        favorites,
+        ...links.slice(2),
+    ];
     const path = url.split(/[?#]/)[0];
     const isCurrent = (href: string) =>
         path === href ||
@@ -110,9 +128,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </div>
             <nav
                 aria-label="Điều hướng nhanh"
-                className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)] lg:hidden"
+                className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface/95 backdrop-blur pb-[env(safe-area-inset-bottom)] lg:hidden"
             >
-                {[...links.slice(0, 2), favorites, links[3]].map(
+                {[...links.slice(0, 2), scanner, favorites, links[3]].map(
                     ({ href, mobile, icon: Icon }) => (
                         <Link
                             key={href}
